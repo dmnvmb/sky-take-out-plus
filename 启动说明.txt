@@ -1,0 +1,91 @@
+苍穹外卖 · 本地运行说明
+==================================================
+
+一、这是什么
+--------------------------------------------------
+黑马程序员《苍穹外卖》课程工程，已补齐后端全部业务模块，并配套一套
+Vue3 + Element Plus 前端（管理后台 + 模拟小程序的用户点餐 H5），
+开箱即可跑通「点餐 → 下单 → 接单 → 派送 → 完成 → 数据统计」全流程。
+
+技术栈
+  后端  Spring Boot 2.7.3 + MyBatis + MySQL 8 + JWT + knife4j + PageHelper
+  前端  Vue 3 + Vite 5 + Element Plus + ECharts + Axios
+  端口  后端 8080，前端 5174
+
+
+二、怎么启动（推荐）
+--------------------------------------------------
+1. 确保 MySQL 已启动（本机：D:\MYSQL\mysql-8.0.34-winx64，root / 1234）
+2. 双击  一键启动.bat
+   它会依次：起后端 → 等 8080 就绪 → 起前端 → 等 5174 就绪 → 打开浏览器
+   前后端都跑在这一个窗口里，日志写在  logs\backend.log  和  logs\frontend.log
+   窗口会一直挂着（显示「服务运行中 ...」），**关掉这个窗口就等于停止服务**
+3. 关闭：双击  停止服务.bat（或直接关掉那个窗口）
+
+启动失败时先看  logs\backend.log  最后几十行，通常是 MySQL 没启动或端口被占用。
+
+单独启动
+  start-backend.bat     只起后端
+  start-frontend.bat    只起前端
+  build-backend.bat     重新编译后端（改了 Java 代码后用）
+
+
+三、账号
+--------------------------------------------------
+管理后台  http://localhost:5174/#/admin/login
+          账号 admin    密码 123456
+
+用户点餐  http://localhost:5174/#/u/login
+          点「微信一键登录」即可（本地模拟 openid，无需真实微信）
+
+接口文档  http://localhost:8080/doc.html   （knife4j）
+
+
+四、数据库
+--------------------------------------------------
+库名 sky_take_out，共 11 张表：
+  employee 员工 / category 分类 / dish 菜品 / dish_flavor 口味
+  setmeal 套餐 / setmeal_dish 套餐菜品 / user 用户
+  address_book 地址 / shopping_cart 购物车 / orders 订单 / order_detail 订单明细
+
+重置为演示数据：双击  sql\reset.bat
+（会导入 sql\sky_take_out.sql：32 单历史订单、24 道菜、3 个套餐、7 个用户）
+
+改数据库账号密码：sky-server\src\main\resources\application-dev.yml
+改完需要重新执行 build-backend.bat 打包。
+
+
+五、本次为「开箱即用」做的适配
+--------------------------------------------------
+1. JDK 21 兼容
+   - lombok 从 1.18.20 升级到 1.18.46（旧版在 JDK 21 下编译报
+     "JCTree$JCImport ... qualid"）
+   - Pom 里补了 jaxb-api 2.3.1，避免 jjwt 0.9.1 在 JDK 11+ 报
+     NoClassDefFoundError: javax/xml/bind/DatatypeConverter
+2. 图片不再依赖阿里云 OSS
+   课程素材里的 OSS 图片已 403，改成项目内 upload\food\*.svg，
+   由后端 /upload/** 直接提供；后台上传图片也保存到 upload\ 目录。
+3. 支付改为本地模拟
+   不接微信支付，提交订单后直接置为「待接单」，方便演示。
+4. 营业状态改为内存保存
+   课程原版用 Redis，本机没装 Redis，改为进程内变量，重启后默认「营业中」。
+5. 员工密码同时兼容明文和 MD5
+   初始脚本里是明文 123456，课程后面才改 MD5，两种都能登录。
+6. Maven 依赖
+   tools\settings.xml 指向本机 .m2 仓库与阿里云镜像；
+   IDEA 自带 Maven 也能直接用（build-backend.bat 已自动识别）。
+
+
+六、常见问题
+--------------------------------------------------
+Q: 后端启动报「Access denied for user 'root'」
+A: 数据库密码不是 1234。改 application-dev.yml 后重新打包。
+
+Q: 前端页面空白 / 接口 401
+A: 先确认后端 8080 是否在跑：浏览器打开 http://localhost:8080/doc.html
+
+Q: 端口被占用
+A: 先执行 停止服务.bat，或改 application.yml / vite.config.js 里的端口。
+
+Q: 想重新生成演示订单和图片
+A: python tools\gen_assets.py 会重建 upload\food\*.svg 与 sql\seed_extra.sql
